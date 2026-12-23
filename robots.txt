@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kamalesansam.github.io/shipping-service-demo/sitemap.xml

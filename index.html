@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shipping service demo: from a shop order to a printed label</title>
+<meta name="description" content="Place a sample order and watch a service ship it and print its label. Then send the same message twice, fake one, or take the courier offline.">
+<meta name="theme-color" content="#f7f6f3">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Shipping service demo">
+<meta property="og:description" content="Place a sample order and follow it to a printed label. Then repeat a message, fake one, or take the courier offline. Runs in the browser with sample data.">
+<meta property="og:url" content="https://kamalesansam.github.io/shipping-service-demo/">
+<meta property="og:image" content="https://kamalesansam.github.io/shipping-service-demo/public/og.png">
+<meta property="og:image:alt" content="The demo after an order has shipped: every step done, and a printed courier label and box sticker">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kamalesansam.github.io/shipping-service-demo/">
+<link rel="icon" href="public/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="public/site.webmanifest">
+<link rel="preload" href="public/fonts/open-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/style.css">
+<script type="module" src="src/page.js"></script>
+</head>
+<body>
+<a class="skip" href="#panels">Skip to the service</a>
+<div class="page">
+  <header class="top">
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5h26v22H3z"/><path class="tape" d="M3 12h26M16 5v7"/></svg>Shipping service</h1>
+    <p><strong>Demo</strong> <a href="https://github.com/kamalesansam/shipping-service-demo">Source on GitHub</a></p>
+  </header>
+  <main>
+    <p class="demo">When a shop sells something, this service books the courier and prints the label. Place an order and watch it happen. Then try to break it: send the same message twice, fake one, or take the courier offline. <strong>All data is invented, and nothing reaches a real shop, courier or printer.</strong></p>
+    <div class="tabs" role="tablist" aria-label="Service">
+      <button type="button" role="tab" id="t-parcels" aria-controls="p-parcels">Parcels</button>
+      <button type="button" role="tab" id="t-shipments" aria-controls="p-shipments">Shipments</button>
+      <button type="button" role="tab" id="t-hooks" aria-controls="p-hooks">Webhooks</button>
+      <button type="button" role="tab" id="t-rates" aria-controls="p-rates">Checkout rates</button>
+    </div>
+    <div id="panels" tabindex="-1">
+
+    <section role="tabpanel" id="p-parcels" aria-labelledby="t-parcels" hidden>
+      <form class="ask" id="order">
+        <label class="field"><span>Deliver to pincode</span><select id="pincode" autocomplete="off"></select></label>
+        <label class="field"><span>The courier is</span><select id="fault" autocomplete="off"></select></label>
+        <button type="submit" class="main">Place order</button>
+      </form>
+      <div class="run">
+        <h2 class="line" id="run-h" tabindex="-1">What the service does</h2>
+        <p id="run-msg"></p>
+        <div class="r-acts" id="run-acts"></div>
+      </div>
+      <div class="cards" id="cards"></div>
+      <h2 class="line" id="parcels-h" tabindex="-1">Parcels</h2>
+      <div class="bar" id="parcels-bar" hidden>
+        <p class="r-main" id="parcels-sum"></p>
+        <fieldset class="field"><legend>Show</legend><div class="seg two" id="show"></div></fieldset>
+      </div>
+      <p class="quiet" id="parcels-empty"></p>
+      <ul class="rows" id="parcels"></ul>
+    </section>
+
+    <section role="tabpanel" id="p-shipments" aria-labelledby="t-shipments" hidden>
+      <p class="about">Every order the service has taken on, newest first: where it stands, its tracking number and its pickup. Each order has one record, and a repeat finds that record instead of starting again.</p>
+      <p class="quiet" id="shipments-empty">No order has come in yet. Place one from Parcels.</p>
+      <ul class="rows four" id="shipments"></ul>
+    </section>
+
+    <section role="tabpanel" id="p-hooks" aria-labelledby="t-hooks" hidden>
+      <p class="about">A webhook is a message a shop sends when something happens to an order. The shop signs each one with a key that only it and the service hold. Change one character and the signature no longer fits.</p>
+      <form class="hook" id="hook">
+        <fieldset class="field"><legend id="hook-for"></legend><div class="seg" id="mode"></div></fieldset>
+        <p class="quiet" id="mode-note"></p>
+        <label class="field"><span>Body</span><textarea id="body" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
+        <label class="field"><span>Signature, HMAC-SHA256</span><textarea id="signature" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
+        <p class="quiet">The sample key is <strong id="key"></strong>. A real key is never shown.</p>
+        <div class="print"><button type="submit" class="main">Send webhook</button><p id="hook-msg"></p></div>
+      </form>
+      <h2 class="line" id="log-h" tabindex="-1">Webhooks received</h2>
+      <p class="about">200 tells the shop it can stop sending. 500 asks it to send the same webhook again later. 401 is a refusal.</p>
+      <p class="quiet" id="log-empty">None yet.</p>
+      <ul class="rows" id="log"></ul>
+    </section>
+
+    <section role="tabpanel" id="p-rates" aria-labelledby="t-rates" hidden>
+      <p class="about">At checkout, the shop asks the service what delivery costs. The service checks the request's signature, weighs the cart and asks the courier for its price.</p>
+      <form class="ask" id="ask-rates">
+        <label class="field"><span>Deliver to pincode</span><select id="r-pincode" autocomplete="off"></select></label>
+        <label class="field"><span>Items in the cart</span><select id="r-items" autocomplete="off"></select></label>
+        <label class="field"><span>The courier is</span><select id="r-fault" autocomplete="off"></select></label>
+        <button type="submit" class="main">Get rates</button>
+      </form>
+      <div>
+        <h2 class="line">Rates</h2>
+        <p class="after" id="rates-msg">Choose a pincode and press Get rates.</p>
+        <ul class="rows two" id="rates"></ul>
+      </div>
+    </section>
+
+    </div>
+    <section class="real" aria-labelledby="real-h">
+      <h2 class="line" id="real-h">What is real here</h2>
+      <dl>
+        <div><dt>Working</dt><dd>The signature check is real HMAC-SHA256. It runs in your browser with the rules for repeats, retries, printing and rates, all tested.</dd></div>
+        <div><dt>Simulated</dt><dd>The shop, the courier and the printers. A real shop sends a failed webhook again by itself. Here you press the button.</dd></div>
+        <div><dt>Rebuilt</dt><dd>The layout and behaviour follow a private service for a Shopify store. The code was written again, and every price, pincode and address is invented.</dd></div>
+        <div><dt>Off by default</dt><dd>By default, the real service only prints, once another app has shipped the order. Making the shipment itself, and the Express rate, are options.</dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer><p>Built by Sam Kamalesan. <a href="https://github.com/kamalesansam">More work on GitHub</a></p></footer>
+</div>
+<div id="live" class="hidden" role="status" aria-live="polite"></div>
+<noscript><p class="demo">This demo needs JavaScript.</p></noscript>
+</body>
+</html>

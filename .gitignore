@@ -1,0 +1,5 @@
+node_modules
+.claude-flow
+.swarm
+.DS_Store
+dist
